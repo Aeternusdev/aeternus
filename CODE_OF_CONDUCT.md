@@ -15,4 +15,4 @@ Maintainers may edit or remove comments, commits, issues and other contributions
 these rules, and may ban people who repeatedly or seriously break them.
 
 To report a problem, contact the maintainer privately through
-[GitHub](https://github.com/AeternalAngel). Reports are handled confidentially.
+[GitHub](https://github.com/Aeternusdev). Reports are handled confidentially.

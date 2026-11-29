@@ -30,7 +30,7 @@ use crate::search::Search;
 use crate::term::{MouseMode, SelMode, Term};
 use crate::terminfo;
 
-pub const APP_ID: &str = "io.github.AeternalAngel.Aeternus";
+pub const APP_ID: &str = "io.github.Aeternusdev.Aeternus";
 const BLINK_INTERVAL: Duration = Duration::from_millis(530);
 const MULTI_CLICK: Duration = Duration::from_millis(400);
 const CONFIG_POLL_INTERVAL: Duration = Duration::from_millis(1000);

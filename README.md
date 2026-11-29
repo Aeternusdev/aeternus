@@ -4,9 +4,9 @@
 
   <p>A GPU-accelerated terminal emulator for Linux, written in Rust (winit + wgpu).</p>
 
-  <a href="https://github.com/AeternalAngel/aeternus/actions/workflows/ci.yml"><img src="https://github.com/AeternalAngel/aeternus/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/AeternalAngel/aeternus/releases"><img src="https://img.shields.io/github/v/release/AeternalAngel/aeternus?sort=semver" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/AeternalAngel/aeternus" alt="MIT License"></a>
+  <a href="https://github.com/Aeternusdev/aeternus/actions/workflows/ci.yml"><img src="https://github.com/Aeternusdev/aeternus/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Aeternusdev/aeternus/releases"><img src="https://img.shields.io/github/v/release/Aeternusdev/aeternus?sort=semver" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Aeternusdev/aeternus" alt="MIT License"></a>
 </div>
 
 <div align="center">
@@ -35,7 +35,7 @@
 
 Requires a Vulkan (or OpenGL ES 3) capable GPU driver and Wayland or X11. Release binaries need glibc 2.36 or newer (Debian 12, Ubuntu 23.04, Fedora 37 or later); on older systems, build from source.
 
-Every [release](https://github.com/AeternalAngel/aeternus/releases) ships prebuilt packages for **x86_64** and **aarch64**:
+Every [release](https://github.com/Aeternusdev/aeternus/releases) ships prebuilt packages for **x86_64** and **aarch64**:
 
 | Format | x86_64 | aarch64 |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ AUR registration is closed for now, so there is no AUR package yet; one is plann
 - Build a package with `makepkg` from the PKGBUILDs in this repository, either `aeternus-bin` (downloads the prebuilt binary from the release, x86_64 or aarch64) or `aeternus` (compiles from source):
 
   ```bash
-  git clone https://github.com/AeternalAngel/aeternus.git
+  git clone https://github.com/Aeternusdev/aeternus.git
   cd aeternus/packaging/aur/aeternus-bin   # or packaging/aur/aeternus
   makepkg -si
   ```
@@ -111,7 +111,7 @@ AUR registration is closed for now, so there is no AUR package yet; one is plann
 ### From source
 
 ```bash
-git clone https://github.com/AeternalAngel/aeternus.git
+git clone https://github.com/Aeternusdev/aeternus.git
 cd aeternus
 ./install.sh          # builds with cargo, then installs to ~/.local
 ```
@@ -237,7 +237,7 @@ Splits, kitty graphics animation, Unicode placeholders and file transfer, IME co
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bugs and ideas go to [Issues](https://github.com/AeternalAngel/aeternus/issues); security problems to [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bugs and ideas go to [Issues](https://github.com/Aeternusdev/aeternus/issues); security problems to [SECURITY.md](SECURITY.md).
 
 ## Special Thanks <3
 
@@ -250,4 +250,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Bugs and ideas go to [Issues](https://gi
 
 ## License
 
-[MIT](LICENSE) © 2026 Gabriel (AeternalAngel)
+[MIT](LICENSE) © 2026 Lain (Aeternusdev)

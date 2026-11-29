@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.AeternalAngel.Aeternus</id>
+  <id>io.github.Aeternusdev.Aeternus</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <name>Aeternus</name>
   <summary>GPU-accelerated terminal emulator</summary>
-  <developer id="io.github.aeternalangel">
-    <name>Gabriel (AeternalAngel)</name>
+  <developer id="io.github.aeternusdev">
+    <name>Lain (Aeternusdev)</name>
   </developer>
   <description>
     <p>
@@ -22,14 +22,14 @@
       <li>The aet companion command to control the running instance from the shell</li>
     </ul>
   </description>
-  <launchable type="desktop-id">io.github.AeternalAngel.Aeternus.desktop</launchable>
-  <url type="homepage">https://github.com/AeternalAngel/aeternus</url>
-  <url type="bugtracker">https://github.com/AeternalAngel/aeternus/issues</url>
-  <url type="vcs-browser">https://github.com/AeternalAngel/aeternus</url>
+  <launchable type="desktop-id">io.github.Aeternusdev.Aeternus.desktop</launchable>
+  <url type="homepage">https://github.com/Aeternusdev/aeternus</url>
+  <url type="bugtracker">https://github.com/Aeternusdev/aeternus/issues</url>
+  <url type="vcs-browser">https://github.com/Aeternusdev/aeternus</url>
   <screenshots>
     <screenshot type="default">
       <caption>Aeternus running a shell</caption>
-      <image>https://raw.githubusercontent.com/AeternalAngel/aeternus/main/docs/terminal.png</image>
+      <image>https://raw.githubusercontent.com/Aeternusdev/aeternus/main/docs/terminal.png</image>
     </screenshot>
   </screenshots>
   <categories>

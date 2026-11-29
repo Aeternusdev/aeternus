@@ -1,10 +1,10 @@
-# Maintainer: Gabriel (AeternalAngel) <83485448+AeternalAngel@users.noreply.github.com>
+# Maintainer: Lain (Aeternusdev) <83485448+Aeternusdev@users.noreply.github.com>
 pkgname=aeternus
 pkgver=1.6.0
 pkgrel=1
 pkgdesc='GPU-accelerated terminal emulator written in Rust'
 arch=('x86_64' 'aarch64')
-url='https://github.com/AeternalAngel/aeternus'
+url='https://github.com/Aeternusdev/aeternus'
 license=('MIT')
 depends=('glibc' 'hicolor-icon-theme' 'libgcc' 'libxkbcommon' 'vulkan-icd-loader')
 optdepends=(

@@ -2,7 +2,7 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-METAINFO="$ROOT/packaging/io.github.AeternalAngel.Aeternus.metainfo.xml"
+METAINFO="$ROOT/packaging/io.github.Aeternusdev.Aeternus.metainfo.xml"
 PKGS="aeternus aeternus-bin"
 TAB=$(printf '\t')
 

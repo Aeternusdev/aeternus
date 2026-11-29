@@ -96,7 +96,7 @@ All notable changes to this project are documented here. The format is based on
 - Command line: `-h`/`--help`, `-V`/`--version` and `-c`/`--config`. Unknown arguments are reported instead of ignored.
 - Log file at `~/.local/state/aeternus/aeternus.log` (`$XDG_STATE_HOME`). Fatal startup errors (no GPU, no display, shell not found) also show a desktop notification.
 - `TERM_PROGRAM=aeternus` and `TERM_PROGRAM_VERSION` are exported to the shell, and the PTY reports its size in pixels.
-- Packaging: `install.sh` (user or system install, `--uninstall`, `DESTDIR`), desktop entry and AppStream metadata with the `io.github.AeternalAngel.Aeternus` ID, man pages for `aeternus` and `aet`, bash/zsh/fish completions and AUR `PKGBUILD`s. Releases now ship `.tar.gz` (with the desktop entry, icons and installer), `.deb`, `.rpm` and AppImage for x86_64 and aarch64.
+- Packaging: `install.sh` (user or system install, `--uninstall`, `DESTDIR`), desktop entry and AppStream metadata with the `io.github.Aeternusdev.Aeternus` ID, man pages for `aeternus` and `aet`, bash/zsh/fish completions and AUR `PKGBUILD`s. Releases now ship `.tar.gz` (with the desktop entry, icons and installer), `.deb`, `.rpm` and AppImage for x86_64 and aarch64.
 
 ### Changed
 
@@ -105,7 +105,7 @@ All notable changes to this project are documented here. The format is based on
 - `terminal.shell` is parsed like a shell command line, so quotes and paths with spaces work (e.g. `"\"/opt/my shell/zsh\" -l"`).
 - `Ctrl+C` and `Ctrl+V` are sent to the program by default (they no longer copy or paste); see `terminal.smart_copy_paste`.
 - Shortcuts bound to scrolling (`Shift+PageUp` and friends) are passed to the program on the alternate screen instead of being swallowed.
-- The window uses the `io.github.AeternalAngel.Aeternus` app ID, so it matches its desktop entry and icon.
+- The window uses the `io.github.Aeternusdev.Aeternus` app ID, so it matches its desktop entry and icon.
 - `config.toml` is saved atomically (temporary file and rename), keeps its permissions and follows symlinks.
 - When `XDG_RUNTIME_DIR` is not set, the `aet` socket goes to a private per-user directory instead of `/tmp`.
 - `CSI A`/`B`/`E`/`F` stop at the scroll region margins, as in xterm.
@@ -200,13 +200,13 @@ All notable changes to this project are documented here. The format is based on
 
 Initial Windows support.
 
-[Unreleased]: https://github.com/AeternalAngel/aeternus/compare/v1.6.0-pre2...HEAD
-[1.6-pre2]: https://github.com/AeternalAngel/aeternus/compare/v1.6.0-pre1...v1.6.0-pre2
-[1.6-pre1]: https://github.com/AeternalAngel/aeternus/compare/v1.5.0...v1.6.0-pre1
-[1.5]: https://github.com/AeternalAngel/aeternus/compare/v1.4.2...v1.5.0
-[1.4.2]: https://github.com/AeternalAngel/aeternus/compare/v1.4.1...v1.4.2
-[1.4.1]: https://github.com/AeternalAngel/aeternus/compare/v1.4.0...v1.4.1
-[1.4]: https://github.com/AeternalAngel/aeternus/compare/v1.3.0...v1.4.0-pre1
-[1.3]: https://github.com/AeternalAngel/aeternus/compare/v1.2.1...v1.3.0
-[1.2.1]: https://github.com/AeternalAngel/aeternus/compare/v1.2.0...v1.2.1
-[1.2]: https://github.com/AeternalAngel/aeternus/releases/tag/v1.2.0
+[Unreleased]: https://github.com/Aeternusdev/aeternus/compare/v1.6.0-pre2...HEAD
+[1.6-pre2]: https://github.com/Aeternusdev/aeternus/compare/v1.6.0-pre1...v1.6.0-pre2
+[1.6-pre1]: https://github.com/Aeternusdev/aeternus/compare/v1.5.0...v1.6.0-pre1
+[1.5]: https://github.com/Aeternusdev/aeternus/compare/v1.4.2...v1.5.0
+[1.4.2]: https://github.com/Aeternusdev/aeternus/compare/v1.4.1...v1.4.2
+[1.4.1]: https://github.com/Aeternusdev/aeternus/compare/v1.4.0...v1.4.1
+[1.4]: https://github.com/Aeternusdev/aeternus/compare/v1.3.0...v1.4.0-pre1
+[1.3]: https://github.com/Aeternusdev/aeternus/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/Aeternusdev/aeternus/compare/v1.2.0...v1.2.1
+[1.2]: https://github.com/Aeternusdev/aeternus/releases/tag/v1.2.0

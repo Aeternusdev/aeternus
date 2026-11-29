@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-APP_ID=io.github.AeternalAngel.Aeternus
+APP_ID=io.github.Aeternusdev.Aeternus
 PREFIX=${PREFIX:-"$HOME/.local"}
 DESTDIR=${DESTDIR:-}
 ACTION=install

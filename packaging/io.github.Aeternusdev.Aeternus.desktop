@@ -4,12 +4,12 @@ Name=Aeternus
 GenericName=Terminal
 Comment=GPU-accelerated terminal emulator
 Exec=aeternus
-Icon=io.github.AeternalAngel.Aeternus
+Icon=io.github.Aeternusdev.Aeternus
 Terminal=false
 Categories=System;TerminalEmulator;
 Keywords=shell;prompt;command;commandline;cmd;console;
 StartupNotify=true
-StartupWMClass=io.github.AeternalAngel.Aeternus
+StartupWMClass=io.github.Aeternusdev.Aeternus
 Actions=new-window;
 
 [Desktop Action new-window]

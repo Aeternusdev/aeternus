@@ -2,13 +2,13 @@
 name = "aeternus"
 description = "A GPU-accelerated terminal emulator for Linux written in Rust"
 version = "1.6.0"
-authors = ["Gabriel (AeternalAngel)"]
+authors = ["Lain (Aeternusdev)"]
 edition = "2021"
 rust-version = "1.90"
 license = "MIT"
 readme = "README.md"
-homepage = "https://github.com/AeternalAngel/aeternus"
-repository = "https://github.com/AeternalAngel/aeternus"
+homepage = "https://github.com/Aeternusdev/aeternus"
+repository = "https://github.com/Aeternusdev/aeternus"
 keywords = ["terminal", "terminal-emulator", "gpu", "wgpu", "wayland"]
 categories = ["command-line-utilities"]
 default-run = "aeternus"
@@ -46,7 +46,7 @@ codegen-units = 1
 strip = true
 
 [package.metadata.deb]
-maintainer = "Gabriel (AeternalAngel) <83485448+AeternalAngel@users.noreply.github.com>"
+maintainer = "Lain (Aeternusdev) <83485448+Aeternusdev@users.noreply.github.com>"
 section = "x11"
 priority = "optional"
 depends = "$auto, libxkbcommon0"
@@ -57,15 +57,15 @@ with tabs, a cursor trail, hyperlinks, a preferences panel and live config reloa
 assets = [
     ["target/release/aeternus", "usr/bin/", "755"],
     ["target/release/aet", "usr/bin/", "755"],
-    ["packaging/io.github.AeternalAngel.Aeternus.desktop", "usr/share/applications/", "644"],
-    ["packaging/io.github.AeternalAngel.Aeternus.metainfo.xml", "usr/share/metainfo/", "644"],
-    ["packaging/icons/hicolor/16x16/apps/io.github.AeternalAngel.Aeternus.png", "usr/share/icons/hicolor/16x16/apps/", "644"],
-    ["packaging/icons/hicolor/32x32/apps/io.github.AeternalAngel.Aeternus.png", "usr/share/icons/hicolor/32x32/apps/", "644"],
-    ["packaging/icons/hicolor/48x48/apps/io.github.AeternalAngel.Aeternus.png", "usr/share/icons/hicolor/48x48/apps/", "644"],
-    ["packaging/icons/hicolor/64x64/apps/io.github.AeternalAngel.Aeternus.png", "usr/share/icons/hicolor/64x64/apps/", "644"],
-    ["packaging/icons/hicolor/128x128/apps/io.github.AeternalAngel.Aeternus.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
-    ["packaging/icons/hicolor/256x256/apps/io.github.AeternalAngel.Aeternus.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
-    ["packaging/icons/hicolor/512x512/apps/io.github.AeternalAngel.Aeternus.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
+    ["packaging/io.github.Aeternusdev.Aeternus.desktop", "usr/share/applications/", "644"],
+    ["packaging/io.github.Aeternusdev.Aeternus.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["packaging/icons/hicolor/16x16/apps/io.github.Aeternusdev.Aeternus.png", "usr/share/icons/hicolor/16x16/apps/", "644"],
+    ["packaging/icons/hicolor/32x32/apps/io.github.Aeternusdev.Aeternus.png", "usr/share/icons/hicolor/32x32/apps/", "644"],
+    ["packaging/icons/hicolor/48x48/apps/io.github.Aeternusdev.Aeternus.png", "usr/share/icons/hicolor/48x48/apps/", "644"],
+    ["packaging/icons/hicolor/64x64/apps/io.github.Aeternusdev.Aeternus.png", "usr/share/icons/hicolor/64x64/apps/", "644"],
+    ["packaging/icons/hicolor/128x128/apps/io.github.Aeternusdev.Aeternus.png", "usr/share/icons/hicolor/128x128/apps/", "644"],
+    ["packaging/icons/hicolor/256x256/apps/io.github.Aeternusdev.Aeternus.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["packaging/icons/hicolor/512x512/apps/io.github.Aeternusdev.Aeternus.png", "usr/share/icons/hicolor/512x512/apps/", "644"],
     ["packaging/man/aeternus.1", "usr/share/man/man1/", "644"],
     ["packaging/man/aet.1", "usr/share/man/man1/", "644"],
     ["packaging/completions/aet.bash", "usr/share/bash-completion/completions/aet", "644"],
@@ -85,15 +85,15 @@ license = "MIT"
 assets = [
     { source = "target/release/aeternus", dest = "/usr/bin/aeternus", mode = "755" },
     { source = "target/release/aet", dest = "/usr/bin/aet", mode = "755" },
-    { source = "packaging/io.github.AeternalAngel.Aeternus.desktop", dest = "/usr/share/applications/io.github.AeternalAngel.Aeternus.desktop", mode = "644" },
-    { source = "packaging/io.github.AeternalAngel.Aeternus.metainfo.xml", dest = "/usr/share/metainfo/io.github.AeternalAngel.Aeternus.metainfo.xml", mode = "644" },
-    { source = "packaging/icons/hicolor/16x16/apps/io.github.AeternalAngel.Aeternus.png", dest = "/usr/share/icons/hicolor/16x16/apps/io.github.AeternalAngel.Aeternus.png", mode = "644" },
-    { source = "packaging/icons/hicolor/32x32/apps/io.github.AeternalAngel.Aeternus.png", dest = "/usr/share/icons/hicolor/32x32/apps/io.github.AeternalAngel.Aeternus.png", mode = "644" },
-    { source = "packaging/icons/hicolor/48x48/apps/io.github.AeternalAngel.Aeternus.png", dest = "/usr/share/icons/hicolor/48x48/apps/io.github.AeternalAngel.Aeternus.png", mode = "644" },
-    { source = "packaging/icons/hicolor/64x64/apps/io.github.AeternalAngel.Aeternus.png", dest = "/usr/share/icons/hicolor/64x64/apps/io.github.AeternalAngel.Aeternus.png", mode = "644" },
-    { source = "packaging/icons/hicolor/128x128/apps/io.github.AeternalAngel.Aeternus.png", dest = "/usr/share/icons/hicolor/128x128/apps/io.github.AeternalAngel.Aeternus.png", mode = "644" },
-    { source = "packaging/icons/hicolor/256x256/apps/io.github.AeternalAngel.Aeternus.png", dest = "/usr/share/icons/hicolor/256x256/apps/io.github.AeternalAngel.Aeternus.png", mode = "644" },
-    { source = "packaging/icons/hicolor/512x512/apps/io.github.AeternalAngel.Aeternus.png", dest = "/usr/share/icons/hicolor/512x512/apps/io.github.AeternalAngel.Aeternus.png", mode = "644" },
+    { source = "packaging/io.github.Aeternusdev.Aeternus.desktop", dest = "/usr/share/applications/io.github.Aeternusdev.Aeternus.desktop", mode = "644" },
+    { source = "packaging/io.github.Aeternusdev.Aeternus.metainfo.xml", dest = "/usr/share/metainfo/io.github.Aeternusdev.Aeternus.metainfo.xml", mode = "644" },
+    { source = "packaging/icons/hicolor/16x16/apps/io.github.Aeternusdev.Aeternus.png", dest = "/usr/share/icons/hicolor/16x16/apps/io.github.Aeternusdev.Aeternus.png", mode = "644" },
+    { source = "packaging/icons/hicolor/32x32/apps/io.github.Aeternusdev.Aeternus.png", dest = "/usr/share/icons/hicolor/32x32/apps/io.github.Aeternusdev.Aeternus.png", mode = "644" },
+    { source = "packaging/icons/hicolor/48x48/apps/io.github.Aeternusdev.Aeternus.png", dest = "/usr/share/icons/hicolor/48x48/apps/io.github.Aeternusdev.Aeternus.png", mode = "644" },
+    { source = "packaging/icons/hicolor/64x64/apps/io.github.Aeternusdev.Aeternus.png", dest = "/usr/share/icons/hicolor/64x64/apps/io.github.Aeternusdev.Aeternus.png", mode = "644" },
+    { source = "packaging/icons/hicolor/128x128/apps/io.github.Aeternusdev.Aeternus.png", dest = "/usr/share/icons/hicolor/128x128/apps/io.github.Aeternusdev.Aeternus.png", mode = "644" },
+    { source = "packaging/icons/hicolor/256x256/apps/io.github.Aeternusdev.Aeternus.png", dest = "/usr/share/icons/hicolor/256x256/apps/io.github.Aeternusdev.Aeternus.png", mode = "644" },
+    { source = "packaging/icons/hicolor/512x512/apps/io.github.Aeternusdev.Aeternus.png", dest = "/usr/share/icons/hicolor/512x512/apps/io.github.Aeternusdev.Aeternus.png", mode = "644" },
     { source = "packaging/man/aeternus.1", dest = "/usr/share/man/man1/aeternus.1", mode = "644", doc = true },
     { source = "packaging/man/aet.1", dest = "/usr/share/man/man1/aet.1", mode = "644", doc = true },
     { source = "packaging/completions/aet.bash", dest = "/usr/share/bash-completion/completions/aet", mode = "644" },
