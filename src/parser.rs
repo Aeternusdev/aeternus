@@ -17,6 +17,28 @@ pub trait Perform {
         }
     }
 }
+#[inline]
+fn decode_utf8(s: &[u8]) -> Option<(char, usize)> {
+    let b0 = *s.first()?;
+    let (len, init, min) = match b0 {
+        0xC2..=0xDF => (2, u32::from(b0 & 0x1F), 0x80),
+        0xE0..=0xEF => (3, u32::from(b0 & 0x0F), 0x800),
+        0xF0..=0xF4 => (4, u32::from(b0 & 0x07), 0x10000),
+        _ => return None,
+    };
+    let tail = s.get(1..len)?;
+    let mut c = init;
+    for &b in tail {
+        if b & 0xC0 != 0x80 {
+            return None;
+        }
+        c = (c << 6) | u32::from(b & 0x3F);
+    }
+    if c < min {
+        return None;
+    }
+    char::from_u32(c).map(|ch| (ch, len))
+}
 const OSC_MAX: usize = 4096;
 const OSC52_MAX: usize = 4 * ((1 << 20) + 2) / 3 + 64;
 pub const DCS_MAX: usize = 4096;
@@ -91,6 +113,17 @@ impl Parser {
                 }
                 if i > start {
                     p.print_ascii(&bytes[start..i]);
+                    continue;
+                }
+                if bytes[i] == 0x1B && bytes.get(i + 1) == Some(&b'[') {
+                    if let Some(n) = self.fast_csi(p, &bytes[i + 2..]) {
+                        i += 2 + n;
+                        continue;
+                    }
+                }
+                if let Some((c, len)) = decode_utf8(&bytes[i..]) {
+                    p.print(c);
+                    i += len;
                     continue;
                 }
             }
@@ -198,6 +231,47 @@ impl Parser {
         self.started = false;
         self.inter.clear();
         self.private = None;
+    }
+    fn fast_csi<P: Perform>(&mut self, p: &mut P, s: &[u8]) -> Option<usize> {
+        self.params.clear();
+        self.subs.clear();
+        self.inter.clear();
+        self.private = None;
+        let mut j = 0;
+        if let Some(&b @ 0x3C..=0x3F) = s.first() {
+            self.private = Some(b);
+            j = 1;
+        }
+        let mut cur = 0u32;
+        let mut started = false;
+        loop {
+            let b = *s.get(j)?;
+            j += 1;
+            match b {
+                b'0'..=b'9' => {
+                    started = true;
+                    cur = (cur * 10 + u32::from(b - b'0')).min(65535);
+                }
+                b';' => {
+                    if self.params.len() >= 31 {
+                        return None;
+                    }
+                    self.params.push(cur as u16);
+                    self.subs.push(false);
+                    cur = 0;
+                    started = true;
+                }
+                0x40..=0x7E => {
+                    if started {
+                        self.params.push(cur as u16);
+                        self.subs.push(false);
+                    }
+                    p.csi(&self.params, &self.subs, &self.inter, self.private, b);
+                    return Some(j);
+                }
+                _ => return None,
+            }
+        }
     }
     fn push_param(&mut self) {
         if self.params.len() < 32 {
@@ -368,10 +442,12 @@ impl Parser {
 mod tests {
     use super::*;
 
+    type Csi = (Vec<u16>, Vec<bool>, Vec<u8>, Option<u8>, u8);
     type Dcs = (Vec<u16>, Vec<u8>, Option<u8>, u8, Vec<u8>);
     #[derive(Default)]
     struct Rec {
         text: String,
+        csi: Vec<Csi>,
         dcs: Vec<Dcs>,
         apc: Vec<Vec<u8>>,
         esc: Vec<u8>,
@@ -385,7 +461,8 @@ mod tests {
             self.text.push(c);
         }
         fn execute(&mut self, _byte: u8) {}
-        fn csi(&mut self, _params: &[u16], _subs: &[bool], _inter: &[u8], _private: Option<u8>, _action: u8) {
+        fn csi(&mut self, params: &[u16], subs: &[bool], inter: &[u8], private: Option<u8>, action: u8) {
+            self.csi.push((params.to_vec(), subs.to_vec(), inter.to_vec(), private, action));
         }
         fn esc(&mut self, _inter: &[u8], byte: u8) {
             self.esc.push(byte);
@@ -554,5 +631,70 @@ mod tests {
         let r = run(b"\x1bXhid\x9cden\x1b\\\x1b^hidden\x1b\\ok");
         assert!(r.dcs.is_empty() && r.apc.is_empty());
         assert_eq!(r.text, "ok");
+    }
+    #[test]
+    fn utf8_fast_path_matches_byte_by_byte_decoding() {
+        let mut inputs: Vec<Vec<u8>> = vec![
+            "héllo 日本語 ✓ 🎉 ñ".as_bytes().to_vec(),
+            vec![0xE0, 0x80, 0x80, b'a', 0xED, 0xA0, 0x80, b'b', 0xF4, 0x90, 0x80, 0x80, b'c'],
+            vec![0xC3, b'x', 0xE2, 0x82, b'y', 0xF0, 0x9F, 0x8E, 0x1B, b'c', 0xC0, 0xAF, 0xFF],
+        ];
+        let mut seed = 0x2545_f491_u32;
+        for _ in 0..200 {
+            let mut v = Vec::new();
+            for _ in 0..64 {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                v.push(match seed % 4 {
+                    0 => b'a' + ((seed >> 8) as u8 % 26),
+                    1 => 0x80 | ((seed >> 8) as u8 % 64),
+                    _ => 0xC0 | ((seed >> 8) as u8 % 64),
+                });
+            }
+            inputs.push(v);
+        }
+        for input in inputs {
+            let mut whole = Rec::default();
+            Parser::new().advance(&mut whole, &input);
+            let mut split = Rec::default();
+            let mut parser = Parser::new();
+            for b in &input {
+                parser.advance(&mut split, std::slice::from_ref(b));
+            }
+            assert_eq!(whole.text, split.text, "input {input:02x?}");
+        }
+    }
+    #[test]
+    fn csi_fast_path_matches_byte_by_byte_parsing() {
+        let alphabet: &[u8] = b"0123456789;;;::?>= !\x1b[[[mHJK\x07\x18x";
+        let mut inputs: Vec<Vec<u8>> = vec![
+            b"\x1b[1;31mred\x1b[0m\x1b[?25l\x1b[38;2;1;2;3m\x1b[4:3m\x1b[ q\x1b[99999999H".to_vec(),
+            (0..40).map(|_| "1;").collect::<String>().into_bytes(),
+        ];
+        inputs[1].splice(0..0, b"\x1b[".iter().copied());
+        inputs[1].push(b'm');
+        let mut seed = 0x9e37_79b9_u32;
+        for _ in 0..500 {
+            let mut v = b"\x1b[".to_vec();
+            for _ in 0..24 {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                v.push(alphabet[seed as usize % alphabet.len()]);
+            }
+            inputs.push(v);
+        }
+        for input in inputs {
+            let mut whole = Rec::default();
+            Parser::new().advance(&mut whole, &input);
+            let mut split = Rec::default();
+            let mut parser = Parser::new();
+            for b in &input {
+                parser.advance(&mut split, std::slice::from_ref(b));
+            }
+            assert_eq!(whole.csi, split.csi, "input {input:02x?}");
+            assert_eq!(whole.text, split.text, "input {input:02x?}");
+        }
     }
 }

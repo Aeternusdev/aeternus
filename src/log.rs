@@ -2,11 +2,28 @@ use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const MAX_LOG: u64 = 1 << 20;
 
 static LOG: OnceLock<Mutex<Option<File>>> = OnceLock::new();
+static TRACE: OnceLock<Option<Instant>> = OnceLock::new();
+
+pub fn trace_start() {
+    let on = std::env::var_os("AETERNUS_TRACE_STARTUP").is_some_and(|v| !v.is_empty() && v != "0");
+    let _ = TRACE.set(on.then(Instant::now));
+}
+
+pub fn trace_first_frame() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| trace("first frame presented"));
+}
+
+pub fn trace(phase: &str) {
+    if let Some(Some(t0)) = TRACE.get() {
+        eprintln!("aeternus: startup {:>7.1} ms  {phase}", t0.elapsed().as_secs_f64() * 1000.0);
+    }
+}
 
 pub fn log_path() -> Option<PathBuf> {
     let base = match std::env::var_os("XDG_STATE_HOME") {

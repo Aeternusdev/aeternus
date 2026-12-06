@@ -13,10 +13,14 @@
   <img src="docs/terminal.png" alt="Aeternus screenshot" width="800">
 </div>
 
+## Why Aeternus
+
+Aeternus is for people who like kitty's look and protocols but want a simpler terminal to live with. It loads kitty color themes as they are, blends text with the same gamma curve, and speaks kitty's graphics protocol and keyboard disambiguation, so yazi previews, `icat` and neovim behave the way you expect. Underneath it is native Rust drawn with wgpu, with no runtime to install: one commented `config.toml` that applies as soon as you save it, or a native GTK Preferences window when you would rather not edit files at all. Speed is measured, not assumed; see [docs/BENCHMARKS.md](docs/BENCHMARKS.md) and run the same numbers on your machine.
+
 ## Features
 
 - **Fast rendering** on the GPU (Vulkan, or OpenGL ES as a fallback) with a glyph atlas and vsync.
-- **Tabs**, an optional **menu bar** and a **Preferences** panel with a built-in color picker.
+- **Tabs**, an optional **menu bar** and a **Preferences** window: native GTK 4 when `aeternus-prefs` is installed, or a built-in panel with a color picker.
 - **Cursor trail** animation inspired by kitty.
 - **Background transparency** (`window.opacity`), with solid text.
 - **Text:** truecolor, 256 colors, bold/italic/strikethrough/blink, underline styles (double, curly, dotted, dashed) and colors, wide (CJK) characters, color emoji, combining accents, skin-tone modifiers and ZWJ emoji sequences, DEC line drawing.
@@ -117,6 +121,8 @@ cd aeternus
 ```
 
 Building needs Rust 1.90 or newer. For a system-wide install, run `cargo build --release` first and then `sudo ./install.sh --prefix /usr/local`. The binaries end up in `target/release/aeternus` and `target/release/aet`.
+
+When the GTK 4.10+ development files are installed (`libgtk-4-dev` on Debian/Ubuntu, `gtk4-devel` on Fedora, `gtk4` on Arch), `install.sh` also builds `aeternus-prefs`, a native GTK 4 Preferences window that follows the system theme. To build it by hand, use `cargo build --release --features gtk-prefs`. Without it, Aeternus keeps its built-in Preferences panel.
 
 ## Configuration
 
@@ -223,13 +229,15 @@ aet reload    # reload config.toml
 
 ## Performance
 
-`aeternus --bench` measures the escape-sequence parser on 64 MB of input. On an Intel Xeon E3-1230 V2 (2012):
+Output throughput from `bench/throughput.sh` on an Intel Xeon E3-1230 v2 (2012) with a Radeon RX 550, Zorin OS 18.1 on Wayland, every terminal with its default settings:
 
-| Workload | Throughput |
-| --- | --- |
-| Plain text | 184 MB/s |
-| Colored text | 125 MB/s |
-| Full-screen TUI redraws | 118 MB/s |
+| Terminal | plain | colored | unicode | scroll region |
+| --- | ---: | ---: | ---: | ---: |
+| Aeternus | 78.4 MB/s | 87.4 MB/s | 55.2 MB/s | 67.4 MB/s |
+| foot | 72.0 MB/s | 88.1 MB/s | 39.9 MB/s | 63.2 MB/s |
+| Alacritty | 33.6 MB/s | 43.8 MB/s | 37.4 MB/s | 38.3 MB/s |
+
+`aeternus --bench` measures the parser and screen alone, and `AETERNUS_TRACE_STARTUP=1 aeternus` prints how long each step of startup takes. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for the method, more workloads and how to run them on your machine.
 
 ## Not supported yet
 

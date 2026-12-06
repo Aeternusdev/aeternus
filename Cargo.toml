@@ -1,7 +1,7 @@
 [package]
 name = "aeternus"
 description = "A GPU-accelerated terminal emulator for Linux written in Rust"
-version = "1.6.0"
+version = "1.7.0-26w49a"
 authors = ["Lain (Aeternusdev)"]
 edition = "2021"
 rust-version = "1.90"
@@ -30,6 +30,10 @@ toml_edit = "0.25"
 unicode-width = "0.2"
 wgpu = "30"
 winit = "0.30.13"
+gtk4 = { version = "0.10", optional = true, features = ["v4_10"] }
+
+[features]
+gtk-prefs = ["dep:gtk4"]
 
 [[bin]]
 name = "aeternus"
@@ -38,6 +42,16 @@ path = "src/main.rs"
 [[bin]]
 name = "aet"
 path = "src/bin/aet.rs"
+
+[[bin]]
+name = "aeternus-prefs"
+path = "src/bin/aeternus-prefs.rs"
+required-features = ["gtk-prefs"]
+
+[profile.profiling]
+inherits = "release"
+debug = true
+strip = false
 
 [profile.release]
 opt-level = 3

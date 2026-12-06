@@ -10,9 +10,10 @@ usage() {
     cat <<EOF
 usage: ./install.sh [--prefix DIR] [--uninstall]
 
-Installs aeternus, aet, the desktop entry, icons, man pages, shell completions and the
+Installs aeternus, aet (and aeternus-prefs when built), the desktop entry, icons, man pages, shell completions and the
 xterm-aeternus terminfo entry.
-From a source checkout it runs 'cargo build --release' first.
+From a source checkout it runs 'cargo build --release' first, adding the GTK 4
+preferences window (aeternus-prefs) when GTK 4.10 or newer is installed.
 
   --prefix DIR   install under DIR (default: \$HOME/.local; use /usr/local for a system install)
   --uninstall    remove the files installed under the prefix
@@ -48,8 +49,24 @@ build_from_source() {
         echo "install.sh: cargo not found; install Rust from https://rustup.rs and run this again" >&2
         exit 1
     fi
+    FEATURES=
+    if command -v pkg-config >/dev/null 2>&1 && pkg-config --exists 'gtk4 >= 4.10'; then
+        FEATURES="--features gtk-prefs"
+    else
+        echo "note: GTK 4.10+ development files not found; building without aeternus-prefs"
+    fi
     echo "Building Aeternus (release)..."
-    (cd "$HERE" && cargo build --release --locked)
+    # shellcheck disable=SC2086
+    (cd "$HERE" && cargo build --release --locked $FEATURES)
+}
+
+find_optional_bin() {
+    for p in "$HERE/target/release/$1" "$HERE/$1"; do
+        if [ -x "$p" ]; then
+            echo "$p"
+            return
+        fi
+    done
 }
 
 find_bin() {
@@ -72,6 +89,7 @@ fi
 FILES="
 bin/aeternus
 bin/aet
+bin/aeternus-prefs
 share/applications/$APP_ID.desktop
 share/metainfo/$APP_ID.metainfo.xml
 share/man/man1/aeternus.1
@@ -140,6 +158,12 @@ AET=$(find_bin aet)
 
 install -Dm755 "$AETERNUS" "$ROOT/bin/aeternus"
 install -Dm755 "$AET" "$ROOT/bin/aet"
+PREFS=$(find_optional_bin aeternus-prefs)
+if [ -n "$PREFS" ]; then
+    install -Dm755 "$PREFS" "$ROOT/bin/aeternus-prefs"
+else
+    rm -f "$ROOT/bin/aeternus-prefs"
+fi
 mkdir -p "$ROOT/share/applications"
 sed "s|^Exec=aeternus|Exec=$PREFIX/bin/aeternus|" "$PKG/$APP_ID.desktop" > "$ROOT/share/applications/$APP_ID.desktop"
 chmod 644 "$ROOT/share/applications/$APP_ID.desktop"

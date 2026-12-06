@@ -251,6 +251,145 @@ fn is_symbol(c: char) -> bool {
     is_private_use(c)
         || matches!(c as u32, 0x2190..=0x21FF | 0x2300..=0x23FF | 0x2460..=0x24FF | 0x25A0..=0x27BF | 0x2B00..=0x2BFF)
 }
+pub struct FontPreload(std::sync::mpsc::Receiver<FontSystem>);
+impl FontPreload {
+    pub fn start(family: &str) -> Self {
+        let family = family.to_string();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let spawned = std::thread::Builder::new().name("fonts".into()).spawn(move || {
+            let family = resolve_family(&family);
+            if let Some(fs) = family_fonts(&family) {
+                if tx.send(fs).is_err() {
+                    return;
+                }
+            }
+            let _ = tx.send(all_fonts(&family));
+        });
+        if spawned.is_err() {
+            log::error("aeternus: could not start the font loader thread");
+        }
+        Self(rx)
+    }
+    fn first(&self, family: &str) -> FontSystem {
+        self.0.recv().unwrap_or_else(|_| all_fonts(&resolve_family(family)))
+    }
+}
+fn locale() -> String {
+    ["LC_ALL", "LC_CTYPE", "LANG"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .find(|v| !v.is_empty() && v != "C" && v != "POSIX")
+        .and_then(|v| v.split(['.', '@']).next().map(|l| l.replace('_', "-")))
+        .unwrap_or_else(|| "en-US".to_string())
+}
+fn family_fonts(family: &str) -> Option<FontSystem> {
+    let mut pattern = String::new();
+    for c in family.chars() {
+        if matches!(c, '\\' | '-' | ':' | ',') {
+            pattern.push('\\');
+        }
+        pattern.push(c);
+    }
+    let out =
+        std::process::Command::new("fc-list").args(["--format", "%{file}\n", &pattern]).output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let mut db = cosmic_text::fontdb::Database::new();
+    for file in String::from_utf8_lossy(&out.stdout).lines().filter(|l| !l.is_empty()) {
+        let _ = db.load_font_file(file);
+    }
+    if db.is_empty() {
+        return None;
+    }
+    db.set_monospace_family(family);
+    let mut fs = FontSystem::new_with_locale_and_db(locale(), db);
+    warm_fonts(&mut fs, family);
+    Some(fs)
+}
+fn all_fonts(family: &str) -> FontSystem {
+    let mut fs = FontSystem::new();
+    fs.db_mut().set_monospace_family(system_monospace());
+    warm_fonts(&mut fs, family);
+    fs
+}
+fn warm_fonts(fs: &mut FontSystem, family: &str) {
+    for (weight, style) in [
+        (Weight::NORMAL, Style::Normal),
+        (Weight::BOLD, Style::Normal),
+        (Weight::NORMAL, Style::Italic),
+        (Weight::BOLD, Style::Italic),
+    ] {
+        let attrs = Attrs::new().family(Family::Name(family)).weight(weight).style(style);
+        let mut buf = Buffer::new(fs, Metrics::new(16.0, 20.0));
+        buf.set_text("M", &attrs, Shaping::Advanced, None);
+        buf.shape_until_scroll(fs, false);
+    }
+}
+pub struct GpuPreload(Option<std::thread::JoinHandle<wgpu::Instance>>);
+impl GpuPreload {
+    pub fn start() -> Self {
+        if std::env::var_os("WGPU_BACKEND").is_some() {
+            return Self(None);
+        }
+        Self(
+            std::thread::Builder::new()
+                .name("gpu".into())
+                .spawn(|| instance(wgpu::Backends::VULKAN, None))
+                .ok(),
+        )
+    }
+    fn take(&mut self) -> Option<wgpu::Instance> {
+        self.0.take().and_then(|h| h.join().ok())
+    }
+}
+fn instance(backends: wgpu::Backends, window: Option<&Arc<Window>>) -> wgpu::Instance {
+    let mut desc = match window {
+        Some(w) => wgpu::InstanceDescriptor::new_with_display_handle(Box::new(w.clone())),
+        None => wgpu::InstanceDescriptor::new_without_display_handle(),
+    };
+    desc.backends = backends;
+    wgpu::Instance::new(desc.with_env())
+}
+fn open_gpu(
+    window: &Arc<Window>,
+    mut preload: GpuPreload,
+) -> Result<(wgpu::Surface<'static>, wgpu::Adapter), String> {
+    let tries: &[wgpu::Backends] = if std::env::var_os("WGPU_BACKEND").is_some() {
+        &[wgpu::Backends::all()]
+    } else {
+        &[wgpu::Backends::VULKAN, wgpu::Backends::GL]
+    };
+    let mut error = None;
+    for &backends in tries {
+        let instance = match preload.take() {
+            Some(i) if backends == wgpu::Backends::VULKAN => i,
+            _ => instance(backends, Some(window)),
+        };
+        log::trace("gpu instance");
+        let surface = match instance.create_surface(window.clone()) {
+            Ok(s) => s,
+            Err(e) => {
+                error = Some(format!("could not create a rendering surface: {e}"));
+                continue;
+            }
+        };
+        for fallback in [false, true] {
+            let opts = wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::LowPower,
+                compatible_surface: Some(&surface),
+                force_fallback_adapter: fallback,
+                ..Default::default()
+            };
+            if let Ok(a) = pollster::block_on(instance.request_adapter(&opts)) {
+                return Ok((surface, a));
+            }
+        }
+    }
+    Err(error.unwrap_or_else(|| {
+        "no compatible GPU adapter found (a Vulkan or OpenGL ES 3 driver is required)".to_string()
+    }))
+}
 fn family_installed(fs: &FontSystem, name: &str) -> bool {
     fs.db().faces().any(|f| f.families.iter().any(|(n, _)| n.eq_ignore_ascii_case(name)))
 }
@@ -350,6 +489,7 @@ pub struct Renderer {
     fitted: HashMap<(char, bool, bool, u8), Option<GlyphInfo>>,
     ascii: Vec<Option<Option<GlyphInfo>>>,
     font_system: FontSystem,
+    pending_fonts: Option<FontPreload>,
     swash: SwashCache,
     font_family: String,
     base_font_size: f32,
@@ -399,31 +539,16 @@ pub struct Renderer {
     blinking_text: bool,
 }
 impl Renderer {
-    pub fn new(window: Arc<Window>, cfg: &Config) -> Result<Self, String> {
+    pub fn new(
+        window: Arc<Window>,
+        cfg: &Config,
+        fonts: FontPreload,
+        gpu: GpuPreload,
+    ) -> Result<Self, String> {
         let size = window.inner_size();
         let scale = window.scale_factor() as f32;
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle_from_env(
-            Box::new(window.clone()),
-        ));
-        let surface = instance
-            .create_surface(window)
-            .map_err(|e| format!("could not create a rendering surface: {e}"))?;
-        let mut adapter = None;
-        for fallback in [false, true] {
-            let opts = wgpu::RequestAdapterOptions {
-                power_preference: wgpu::PowerPreference::LowPower,
-                compatible_surface: Some(&surface),
-                force_fallback_adapter: fallback,
-                ..Default::default()
-            };
-            if let Ok(a) = pollster::block_on(instance.request_adapter(&opts)) {
-                adapter = Some(a);
-                break;
-            }
-        }
-        let adapter = adapter.ok_or_else(|| {
-            "no compatible GPU adapter found (a Vulkan or OpenGL ES 3 driver is required)".to_string()
-        })?;
+        let (surface, adapter) = open_gpu(&window, gpu)?;
+        log::trace("gpu adapter");
         let info = adapter.get_info();
         log::info(&format!("aeternus: using {} ({:?})", info.name, info.backend));
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
@@ -431,6 +556,7 @@ impl Renderer {
             ..Default::default()
         }))
         .map_err(|e| format!("could not open the GPU device: {e}"))?;
+        log::trace("gpu device");
         let mut config = surface
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .ok_or_else(|| "the GPU does not support this window surface".to_string())?;
@@ -457,7 +583,10 @@ impl Renderer {
         ));
         config.present_mode = wgpu::PresentMode::Fifo;
         config.desired_maximum_frame_latency = 2;
+        let view_formats_ok =
+            adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::SURFACE_VIEW_FORMATS);
         let srgb_format = match config.format {
+            _ if !view_formats_ok => None,
             wgpu::TextureFormat::Bgra8Unorm => Some(wgpu::TextureFormat::Bgra8UnormSrgb),
             wgpu::TextureFormat::Rgba8Unorm => Some(wgpu::TextureFormat::Rgba8UnormSrgb),
             _ => None,
@@ -589,6 +718,7 @@ impl Renderer {
         };
         let raw_pipelines = pipelines(format);
         let linear_pipelines = srgb_format.map(|f| (f, pipelines(f)));
+        log::trace("pipelines");
         let inst_cap = 16384;
         let inst_buf = Self::make_inst_buf(&device, inst_cap);
         let poly_buf = device.create_buffer(&wgpu::BufferDescriptor {
@@ -597,8 +727,8 @@ impl Renderer {
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mut font_system = FontSystem::new();
-        font_system.db_mut().set_monospace_family(system_monospace());
+        let mut font_system = fonts.first(&cfg.font.family);
+        log::trace("fonts ready");
         let font_family = resolve_family(&cfg.font.family);
         if !family_installed(&font_system, &font_family) {
             log::error(&format!("aeternus: font {font_family:?} not found, using a fallback font"));
@@ -606,6 +736,7 @@ impl Renderer {
         let font_size = cfg.font.size * scale;
         let cell_h = (font_size * cfg.font.line_height).round().max(1.0);
         let cell_w = measure_cell_width(&mut font_system, &font_family, font_size, cell_h).round().max(1.0);
+        log::trace("cell metrics");
         let images = ImageCache::new(&device);
         let mut r = Self {
             surface,
@@ -633,6 +764,7 @@ impl Renderer {
             fitted: HashMap::new(),
             ascii: vec![None; 128 * 4],
             font_system,
+            pending_fonts: Some(fonts),
             swash: SwashCache::new(),
             font_family,
             base_font_size: cfg.font.size,
@@ -787,6 +919,9 @@ impl Renderer {
     }
     pub fn apply_config(&mut self, cfg: &Config) {
         let family = resolve_family(&cfg.font.family);
+        if family != self.font_family {
+            self.adopt_fonts(true);
+        }
         if family != self.font_family && !family_installed(&self.font_system, &family) {
             log::error(&format!("aeternus: font {family:?} not found, using a fallback font"));
         }
@@ -1004,6 +1139,27 @@ impl Renderer {
         }
         out
     }
+    fn adopt_fonts(&mut self, wait: bool) -> bool {
+        use std::sync::mpsc::TryRecvError;
+        let Some(p) = &self.pending_fonts else { return false };
+        let next = if wait { p.0.recv().map_err(|_| TryRecvError::Disconnected) } else { p.0.try_recv() };
+        let adopted = match next {
+            Ok(fs) => {
+                self.font_system = fs;
+                self.reset_atlas();
+                log::trace("fallback fonts ready");
+                true
+            }
+            Err(TryRecvError::Empty) => return false,
+            Err(TryRecvError::Disconnected) => false,
+        };
+        self.pending_fonts = None;
+        adopted
+    }
+    pub fn poll_fonts(&mut self) -> Option<bool> {
+        self.pending_fonts.as_ref()?;
+        Some(self.adopt_fonts(false))
+    }
     pub fn build(&mut self, term: &Term, view: &View<'_>) {
         self.atlas_reset = false;
         self.build_pass(term, view);
@@ -1182,19 +1338,23 @@ impl Renderer {
                 if cell.ch != ' ' && cell.flags & flags::HIDDEN == 0 && !blinked_out {
                     let bold = cell.flags & flags::BOLD != 0;
                     let italic = cell.flags & flags::ITALIC != 0;
-                    let glyphs: Vec<GlyphInfo> = match term.cluster(&cell) {
+                    let many: Vec<GlyphInfo>;
+                    let one: Option<GlyphInfo>;
+                    let glyphs: &[GlyphInfo] = match term.cluster(&cell) {
                         Some(extra) => {
                             let mut s = String::with_capacity(8);
                             s.push(cell.ch);
                             s.push_str(extra);
-                            self.cluster(&s, bold, italic)
+                            many = self.cluster(&s, bold, italic);
+                            &many
                         }
                         None => {
                             let next_free = row.get(c + 1).is_some_and(|n| {
                                 n.ch == ' ' && n.flags & WIDE_SPACER == 0 && term.cluster(n).is_none()
                             });
                             let cells = if wide || (is_private_use(cell.ch) && next_free) { 2 } else { 1 };
-                            self.glyph_in_cells(cell.ch, bold, italic, cells).into_iter().collect()
+                            one = self.glyph_in_cells(cell.ch, bold, italic, cells);
+                            one.as_slice()
                         }
                     };
                     for g in glyphs {

@@ -44,6 +44,7 @@ fn parse_args() -> Result<Option<Mode>, String> {
 }
 
 fn main() {
+    log::trace_start();
     let mode = match parse_args() {
         Ok(Some(m)) => m,
         Ok(None) => return,

@@ -102,6 +102,16 @@ Remote hosts reached over ssh need the entry too:
 infocmp \-x xterm\-aeternus | ssh host \-\- tic \-x \-
 .EE
 .RE
+.PP
+Aeternus itself reads:
+.TP
+.B AETERNUS_TRACE_STARTUP
+When set to anything but \fB0\fR, print the time taken by each step of startup, up to the
+first frame, to standard error.
+.TP
+.B WGPU_BACKEND
+Choose the graphics API, e.g. \fBvulkan\fR or \fBgl\fR. By default Vulkan is used, and
+OpenGL ES only when no Vulkan driver works.
 .SH SEE ALSO
 .BR aet (1)
 .SH BUGS

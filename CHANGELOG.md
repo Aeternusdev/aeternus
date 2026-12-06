@@ -5,6 +5,27 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [26w49a] - 2026-12-06
+
+Snapshot of what is coming in 1.7, for testing. Not a stable release.
+
+### Added
+
+- `aeternus-prefs`, a native GTK 4 Preferences window that follows the system theme, light/dark mode and fonts. Every change is written to `config.toml` right away and open windows apply it on their own. Edit → Preferences, the gear button, the `preferences` key binding and `aet pref` open it when it is installed, and fall back to the built-in panel when it is not. It is built with the new `gtk-prefs` Cargo feature (GTK 4.10 or newer); `install.sh` turns the feature on when GTK is available. The prebuilt release files (tarball, `.deb`, `.rpm`, AppImage) do not include it yet, since they are built on Debian 12, whose GTK is too old; build from source to get it.
+- `bench/throughput.sh` times Aeternus and any other installed terminal (kitty, Alacritty, foot, WezTerm, Ghostty, xterm) displaying the same output, and prints a Markdown table. See [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+- A `profiling` Cargo profile (release with debug symbols) for `perf` and callgrind.
+- `AETERNUS_TRACE_STARTUP=1` prints how long each step of startup takes, up to the first frame.
+
+### Changed
+
+- Faster output, measured with `aeternus --bench` against 1.6.0: about 10× in scroll regions (status bars, `less`), +52% for non-ASCII text, +38% for colored output and +34% for full-screen TUIs. Scroll regions now scroll by rotating rows instead of copying them, plain CSI sequences and whole UTF-8 characters take a fast path in the parser, and rendering no longer allocates for every glyph on every frame.
+- `aeternus --bench` gained the `unicode` and `region` workloads.
+- Faster startup and exit: the Vulkan instance is created while the window opens, only Vulkan is initialized unless it fails, the configured font family loads first so the first frame does not wait for every installed font, and quitting no longer tears down GPU objects one by one. Bold and italic faces are prepared in the background, so the first bold or italic text no longer stalls a frame.
+
+### Fixed
+
+- The OpenGL ES fallback crashed at startup on drivers without surface view formats (`Downlevel flags SURFACE_VIEW_FORMATS are required`). It now runs, without the linear text blending that needs them.
+
 ## [1.6] - 2026-11-28
 
 ### Fixed

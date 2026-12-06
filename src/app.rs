@@ -25,7 +25,7 @@ use crate::log;
 use crate::notify;
 use crate::parser::Parser;
 use crate::pty::{self, Pty, Size};
-use crate::render::{Action, Renderer, SettingsOutcome, View};
+use crate::render::{Action, FontPreload, GpuPreload, Renderer, SettingsOutcome, View};
 use crate::search::Search;
 use crate::term::{MouseMode, SelMode, Term};
 use crate::terminfo;
@@ -35,6 +35,8 @@ const BLINK_INTERVAL: Duration = Duration::from_millis(530);
 const MULTI_CLICK: Duration = Duration::from_millis(400);
 const CONFIG_POLL_INTERVAL: Duration = Duration::from_millis(1000);
 const FRAME: Duration = Duration::from_millis(8);
+const FONT_POLL: Duration = Duration::from_millis(50);
+const PREFS_BIN: &str = "aeternus-prefs";
 const OPENABLE: [&str; 6] = ["https://", "http://", "file://", "ftp://", "mailto:", "ssh://"];
 
 type ClipKind = LinuxClipboardKind;
@@ -173,6 +175,29 @@ impl IpcPaths {
     }
 }
 
+fn spawn_preferences() -> bool {
+    let sibling =
+        std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join(PREFS_BIN))).filter(|p| p.is_file());
+    let mut cmd = std::process::Command::new(sibling.unwrap_or_else(|| PathBuf::from(PREFS_BIN)));
+    if let Some(path) = config::config_path() {
+        cmd.arg("--config").arg(path);
+    }
+    match cmd
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    {
+        Ok(mut child) => {
+            thread::spawn(move || {
+                let _ = child.wait();
+            });
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 fn open_url(url: &str) {
     if !OPENABLE.iter().any(|s| url.starts_with(s)) {
         log::error(&format!("aeternus: refusing to open {url:?}"));
@@ -250,11 +275,8 @@ struct State {
 }
 
 impl State {
-    fn new(el: &ActiveEventLoop, proxy: EventLoopProxy<UserEvent>) -> Result<Self, String> {
-        let cfg = config::load().unwrap_or_else(|e| {
-            log::error(&format!("aeternus: configuration error, using defaults:\n{e}"));
-            Config::defaults()
-        });
+    fn new(el: &ActiveEventLoop, proxy: EventLoopProxy<UserEvent>, boot: Boot) -> Result<Self, String> {
+        let Boot { cfg, fonts, gpu } = boot;
         let attrs = Window::default_attributes()
             .with_title("Aeternus")
             .with_inner_size(LogicalSize::new(cfg.window.width as f64, cfg.window.height as f64))
@@ -265,7 +287,9 @@ impl State {
         let attrs = WindowAttributesExtX11::with_name(attrs, APP_ID, "aeternus");
         let window = Arc::new(el.create_window(attrs).map_err(|e| format!("could not open a window: {e}"))?);
         window.set_cursor(CursorIcon::Text);
-        let renderer = Renderer::new(window.clone(), &cfg)?;
+        log::trace("window created");
+        let renderer = Renderer::new(window.clone(), &cfg, fonts, gpu)?;
+        log::trace("renderer ready");
         let now = Instant::now();
         let config_mtime = config::watched_mtime(&cfg);
         let mut state = Self {
@@ -300,6 +324,7 @@ impl State {
         let cwd =
             Some(state.cfg.terminal.working_directory.trim()).filter(|s| !s.is_empty()).map(PathBuf::from);
         state.create_tab(cwd)?;
+        log::trace("shell started");
         state.window.request_redraw();
         Ok(state)
     }
@@ -516,6 +541,11 @@ impl State {
             Err(e) => log::error(&format!("aeternus: configuration error (keeping the current one):\n{e}")),
         }
         self.window.request_redraw();
+    }
+    fn open_preferences(&mut self) {
+        if !spawn_preferences() {
+            self.renderer.open_settings(&self.cfg);
+        }
     }
     fn settings_save(&mut self) {
         let mut cfg = self.cfg.clone();
@@ -806,7 +836,7 @@ impl State {
             return;
         }
         if pressed && button == MouseButton::Left && self.renderer.hit_gear(mx, my) {
-            self.renderer.open_settings(&self.cfg);
+            self.open_preferences();
             self.window.request_redraw();
             return;
         }
@@ -982,7 +1012,7 @@ impl State {
                 }
             }
             Action::Reload => self.reload_config(),
-            Action::Settings => self.renderer.open_settings(&self.cfg),
+            Action::Settings => self.open_preferences(),
             Action::Quit => self.quit = true,
             Action::NewTab => self.new_tab(),
             Action::CloseTab => {
@@ -1308,6 +1338,7 @@ impl State {
         if !skip_draw {
             self.window.pre_present_notify();
             self.renderer.draw();
+            log::trace_first_frame();
         }
     }
     fn tick(&mut self, now: Instant) -> Option<Instant> {
@@ -1364,6 +1395,11 @@ impl State {
             self.window.request_redraw();
             at((now + FRAME).min(end));
         }
+        match self.renderer.poll_fonts() {
+            Some(true) => self.window.request_redraw(),
+            Some(false) => at(now + FONT_POLL),
+            None => {}
+        }
         if self.renderer.trail_animating() {
             self.window.request_redraw();
             at(now + FRAME);
@@ -1388,6 +1424,25 @@ struct App {
     mods: ModifiersState,
     ipc: Option<IpcPaths>,
     error: Option<String>,
+    boot: Option<Boot>,
+}
+
+struct Boot {
+    cfg: Config,
+    fonts: FontPreload,
+    gpu: GpuPreload,
+}
+
+impl Boot {
+    fn start() -> Self {
+        let gpu = GpuPreload::start();
+        let cfg = config::load().unwrap_or_else(|e| {
+            log::error(&format!("aeternus: configuration error, using defaults:\n{e}"));
+            Config::defaults()
+        });
+        let fonts = FontPreload::start(&cfg.font.family);
+        Self { cfg, fonts, gpu }
+    }
 }
 
 impl App {
@@ -1403,7 +1458,8 @@ impl ApplicationHandler<UserEvent> for App {
         if self.state.is_some() {
             return;
         }
-        match State::new(el, self.proxy.clone()) {
+        let boot = self.boot.take().unwrap_or_else(Boot::start);
+        match State::new(el, self.proxy.clone(), boot) {
             Ok(s) => self.state = Some(s),
             Err(e) => {
                 self.error = Some(e);
@@ -1489,6 +1545,7 @@ impl ApplicationHandler<UserEvent> for App {
         }
         if let Some(mut s) = self.state.take() {
             s.shutdown();
+            std::mem::forget(s);
         }
     }
 }
@@ -1508,14 +1565,18 @@ fn watch_signals(proxy: EventLoopProxy<UserEvent>) {
 }
 
 pub fn run() -> Result<(), String> {
+    let boot = Boot::start();
+    log::trace("config loaded");
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|e| format!("could not connect to the display server: {e}"))?;
+    log::trace("event loop");
     event_loop.set_control_flow(ControlFlow::Wait);
     let proxy = event_loop.create_proxy();
     let ipc = IpcPaths::bind(proxy.clone());
     watch_signals(proxy.clone());
-    let mut app = App { proxy, state: None, mods: ModifiersState::default(), ipc, error: None };
+    let mut app =
+        App { proxy, state: None, mods: ModifiersState::default(), ipc, error: None, boot: Some(boot) };
     let result = event_loop.run_app(&mut app).map_err(|e| e.to_string());
     if let Some(ipc) = &app.ipc {
         ipc.cleanup();
