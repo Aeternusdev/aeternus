@@ -1,4 +1,5 @@
-use super::{base64_decode, Term};
+use super::osc::base64_decode;
+use super::Term;
 use crate::graphics::{decode_png, fit_rect, inflate, raw_to_rgba, Origin, Placement, QUOTA};
 
 #[derive(Clone, Default, Debug)]

@@ -22,7 +22,7 @@ cargo build --release
 | `tui` | cursor moves, erase-line and reverse video on a fixed screen, like `htop` |
 | `region` | output inside a scroll region with a fixed header, like a status bar or `less` |
 
-This is the benchmark to use when changing `parser.rs`, `term.rs` or `grid.rs`. For a
+This is the benchmark to use when changing `parser.rs`, `term/` or `grid.rs`. For a
 profile, build with debug symbols using the `profiling` profile
 (`cargo build --profile profiling`) and run the binary under `perf record` or
 `valgrind --tool=callgrind`.

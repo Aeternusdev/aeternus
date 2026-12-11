@@ -49,7 +49,7 @@ cargo test --test compat
 Please also:
 
 - keep pull requests focused on one change;
-- add a test when you fix a parser or terminal bug (see the tests at the end of `src/term.rs`);
+- add a test when you fix a parser or terminal bug (see `src/term/tests.rs`);
 - add a line to the `## [Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) for user-visible
   changes.
 
@@ -58,10 +58,10 @@ Please also:
 | Path | What lives there |
 | --- | --- |
 | `src/parser.rs` | VT escape sequence parser |
-| `src/term.rs` | Terminal state: grid, scrollback, modes, selection |
+| `src/term/` | Terminal state: grid, scrollback, modes, selection; `perform.rs` dispatches the parsed sequences |
 | `src/input.rs` | Keyboard and mouse encoding |
 | `src/render/` | wgpu renderer, menus and tabs, preferences, cursor trail |
-| `src/app.rs` | Window, event loop, tabs and the `aet` socket |
+| `src/app/` | Window, event loop, tabs, keyboard and mouse handling and the `aet` socket |
 | `src/config.rs` | `config.toml` loading and saving |
 | `src/bin/aet.rs` | The `aet` companion command |
 | `packaging/` | Desktop entry, AppStream metadata, icons, man pages, completions, AUR |
